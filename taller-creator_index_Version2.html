@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Taller-Creator: De Oficio a Recurso Digital</title>
+  <!-- Tailwind CSS para diseño rápido y elegante -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            premium: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Carga de Babel Standalone para compilar JSX en el navegador en tiempo de ejecución -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Importmap corregido: agregamos parámetros externos para unificar la instancia de React en Recharts y Lucide -->
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom": "https://esm.sh/react-dom@18.2.0",
+        "lucide-react": "https://esm.sh/lucide-react@0.344.0?external=react",
+        "recharts": "https://esm.sh/recharts@2.12.2?external=react,react-dom"
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+  <div id="root"></div>
+
+  <!-- Carga del Componente Principal en React con Babel -->
+  <script type="text/babel" data-type="module">
+    import React, { useState, useEffect, useMemo } from 'react';
+    import ReactDOM from 'react-dom';
+    import { 
+      Calculator, Check, AlertTriangle, ArrowRight, Save, Play, 
+      Sparkles, BookOpen, DollarSign, Video, Calendar, RefreshCw, 
+      Users, Info, Layers, ChevronRight, CheckSquare, Printer, Award, ArrowLeft
+    } from 'lucide-react';
+    import { 
+      BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell 
+    } from 'recharts';
+
+    // Modelos predefinidos de talleres para respuesta instantánea de alta calidad
+    const PLANTILLAS_TALLERES = {
+      reposteria: {
+        nombre: "Repostería y Pastelería Artesanal",
+        sesiones: [
+          {
+            titulo: "Sesión 1: Masas, Batidos Base y Utensilios Esenciales",
+            contenido: "Aprenderás a dominar las masas quebradas, bizcochuelos esponjosos y batidos pesados. Lista de ingredientes exactos y el uso correcto del horno casero.",
+            consejoGrabacion: "Coloca la cámara de lado para mostrar simultáneamente tu rostro y el tazón de mezcla. Asegura buena iluminación sobre el mesón."
+          },
+          {
+            titulo: "Sesión 2: Rellenos Estables y Cremas de Alta Resistencia",
+            contenido: "Elaboración de ganache de chocolate, crema pastelera perfecta y buttercream apto para climas cálidos. Secretos de consistencia.",
+            consejoGrabacion: "Graba planos cerrados de tus manos cuando viertas los ingredientes calientes para capturar la textura exacta de la crema."
+          },
+          {
+            titulo: "Sesión 3: Errores Comunes (¿Por qué no subió el pastel?)",
+            contenido: "Diagnóstico visual de pasteles hundidos, resecos o apelmazados. Cómo rescatar una preparación cortada paso a paso.",
+            consejoGrabacion: "Muestra directamente a la cámara un bizcocho fallido comparado con uno perfecto. Esta sección es oro puro para el curso online."
+          },
+          {
+            titulo: "Sesión 4: Decoración Comercial y Empaque para Regalo",
+            contenido: "Técnicas de alisado rápido con espátula, uso básico de boquillas y cálculo de costos por porción para iniciar ventas esta misma semana.",
+            consejoGrabacion: "Graba en cámara rápida (timelapse) el proceso completo de decoración. Atrae muchísimo la atención en redes sociales."
+          }
+        ]
+      },
+      costura: {
+        nombre: "Corte, Confección y Diseño de Moda Básica",
+        sesiones: [
+          {
+            titulo: "Sesión 1: Anatomía de la Máquina de Coser y Patrones Base",
+            contenido: "Puesta a punto de la máquina, tensión de hilos y cómo tomar medidas corporales precisas para crear el primer patrón en papel.",
+            consejoGrabacion: "Haz zoom directo a la aguja y al enhebrado del hilo. Es la principal duda que frena a los principiantes."
+          },
+          {
+            titulo: "Sesión 2: El Arte del Corte de Tela y Ensamblado Inicial",
+            contenido: "Distribución del patrón en la tela, margen de costura y técnicas para cortar sin deshilachar. Hilvanado y primeras uniones.",
+            consejoGrabacion: "Graba desde arriba (plano cenital) utilizando un trípode alto para que se vea el corte completo de la pieza."
+          },
+          {
+            titulo: "Sesión 3: Costuras Invisibles, Dobladillos y Acabados Pro",
+            contenido: "Cómo lograr terminaciones limpias sin fileteadora (remalladora). Costura francesa, colocación de cremalleras básicas y sesgos.",
+            consejoGrabacion: "Usa un hilo de color contrastante al de la tela durante la explicación para que la puntada sea perfectamente visible en video."
+          },
+          {
+            titulo: "Sesión 4: Tu Primera Prenda Lista y Cálculo de Precios",
+            contenido: "Planchado final de confección, control de calidad y estructura de costos para vender tu producción localmente o recibir encargos.",
+            consejoGrabacion: "Muestra la prenda vestida por un maniquí o modelo en movimiento. El movimiento vende la calidad de la caída textil."
+          }
+        ]
+      },
+      carpinteria: {
+        nombre: "Carpintería Creativa y Muebles Auxiliares",
+        sesiones: [
+          {
+            titulo: "Sesión 1: Selección de Maderas y Herramientas Manuales",
+            contenido: "Diferencias entre pino, MDF y melamina. Herramientas básicas de corte, medición y seguridad indispensables en un taller en casa.",
+            consejoGrabacion: "Prioriza un buen micrófono de solapa. El ruido de las herramientas puede opacar tu voz si no tienes aislamiento adecuado."
+          },
+          {
+            titulo: "Sesión 2: Ensamble Perfecto y Técnicas de Unión",
+            contenido: "Uso de espigas, tornillos ocultos (sistema pocket hole) y adhesivos estructurales. Cómo asegurar ángulos perfectos de 90 grados.",
+            consejoGrabacion: "Graba de cerca el proceso de perforación y ensamble de las uniones. El espectador quiere ver la precisión del encaje."
+          },
+          {
+            titulo: "Sesión 3: Lijado Profesional y Corrección de Imperfecciones",
+            contenido: "Granos de lija correctos, reparación de grietas con masilla casera y preparación de la superficie para un acabado sedoso.",
+            consejoGrabacion: "Muestra el antes y el después de una madera lijada pasando los dedos sobre ella para transmitir la sensación táctil."
+          },
+          {
+            titulo: "Sesión 4: Acabado Protector (Barniz, Aceites y Ceras)",
+            contenido: "Aplicación de sellador, barniz al agua o aceite de linaza. Cómo proteger la madera para exteriores y embalaje seguro del mueble.",
+            consejoGrabacion: "Graba la aplicación del barniz donde la veta de la madera resalta instantáneamente de color. Es un momento visualmente muy satisfactorio."
+          }
+        ]
+      },
+      finanzas: {
+        nombre: "Finanzas Personales y Presupuesto Familiar",
+        sesiones: [
+          {
+            titulo: "Sesión 1: Diagnóstico de Salud Financiera y Fugas de Dinero",
+            contenido: "Identificación de gastos hormiga, deudas prioritarias y cómo armar un mapa real de tu situación económica actual sin juzgarte.",
+            consejoGrabacion: "Usa capturas de pantalla de alta resolución de tu hoja de cálculo o aplicación financiera para que se sigan perfectamente los números."
+          },
+          {
+            titulo: "Sesión 2: El Presupuesto Inteligente Base Cero",
+            contenido: "Estrategia para asignar destino a cada centavo antes de que comience el mes. Categorías esenciales: Ahorro, Gasto Fijo y Gasto Variable.",
+            consejoGrabacion: "Utiliza una pizarra física o digital interactiva para construir el presupuesto en vivo. Evita monólogos largos."
+          },
+          {
+            titulo: "Sesión 3: Plan Salida de Deudas (Método Bola de Nieve)",
+            contenido: "Cómo ordenar tus compromisos de menor a mayor importe y automatizar los pagos mínimos para acelerar la libertad financiera.",
+            consejoGrabacion: "Sé empático y mantén un lenguaje corporal abierto. El tema del dinero genera estrés y tu calma inspirará confianza."
+          },
+          {
+            titulo: "Sesión 4: Fondos de Emergencia e Introducción al Ahorro Activo",
+            contenido: "Cálculo de tu costo de vida mensual para blindar 3 a 6 meses de gastos. Primeros pasos para que el dinero trabaje para ti.",
+            consejoGrabacion: "Finaliza con una invitación a una mentoría grupal. Es la mejor manera de vender consultorías premium tras tu curso digital."
+          }
+        ]
+      },
+      computacion: {
+        nombre: "Computación y Herramientas Digitales para Emprender",
+        sesiones: [
+          {
+            titulo: "Sesión 1: Navegación Segura y Gestión de Archivos en la Nube",
+            contenido: "Uso correcto de Google Drive u OneDrive. Organización de carpetas profesionales, descargas seguras y contraseñas robustas.",
+            consejoGrabacion: "Graba tu pantalla usando un software limpio sin pestañas personales visibles. Destaca el puntero del mouse con un círculo de color."
+          },
+          {
+            titulo: "Sesión 2: Creación de Documentos y Hojas de Cálculo Básicas",
+            contenido: "Formularios de registro, cartas de presentación y fórmulas básicas de suma, promedio y porcentaje para llevar inventarios simples.",
+            consejoGrabacion: "Explica paso a paso cada tecla o fórmula que digites. No asumas que el espectador conoce los atajos de teclado."
+          },
+          {
+            titulo: "Sesión 3: Comunicación Profesional y Videollamadas",
+            contenido: "Configuración y etiqueta en Zoom, Google Meet y WhatsApp Business. Creación de enlaces de invitación y compartir pantalla.",
+            consejoGrabacion: "Muestra tanto la vista de organizador como la vista del invitado para reducir el miedo técnico del usuario final."
+          },
+          {
+            titulo: "Sesión 4: Canva para Redes Sociales y Promoción de Negocios",
+            contenido: "Diseño de volantes digitales, tarjetas de presentación y publicaciones atractivas para Facebook o Instagram usando plantillas gratuitas.",
+            consejoGrabacion: "Demuestra cómo cambiar fuentes y colores corporativos en menos de 5 minutos para que vean lo fácil que es diseñar hoy en día."
+          }
+        ]
+      },
+      libre: {
+        nombre: "Habilidad o Talento Personalizado",
+        sesiones: [
+          {
+            titulo: "Sesión 1: Introducción, Fundamentos y Herramientas de Trabajo",
+            contenido: "Bienvenida al oficio. Lista de materiales básicos que el alumno necesita adquirir y cómo preparar un espacio seguro de trabajo.",
+            consejoGrabacion: "Grábate sonriente y entusiasmado. El primer video engancha emocionalmente al estudiante para terminar el taller."
+          },
+          {
+            titulo: "Sesión 2: Metodología Paso a Paso (La Práctica Central)",
+            contenido: "Desarrollo del núcleo técnico de la habilidad. Explicación detallada de la acción principal que define a este oficio.",
+            consejoGrabacion: "Usa planos variados: de frente para explicar el concepto y desde tu hombro para mostrar exactamente qué hacen tus manos."
+          },
+          {
+            titulo: "Sesión 3: Resolución de Problemas y Errores Habituales",
+            contenido: "Qué hacer cuando las cosas no salen bien. Muestra los fallos más típicos de los novatos y cómo corregirlos al instante.",
+            consejoGrabacion: "Explica con paciencia y humor. Saber que es normal equivocarse crea un vínculo muy fuerte con tus alumnos virtuales."
+          },
+          {
+            titulo: "Sesión 4: Proyecto Final, Costeo y Primeros Clientes",
+            contenido: "Elaboración de una pieza o servicio integrador. Cómo presentar el trabajo al público y estructurar los precios para monetizarlo.",
+            consejoGrabacion: "Define un llamado a la acción claro para que envíen sus fotos o videos de proyectos. La interacción enriquece tu comunidad."
+          }
+        ]
+      }
+    };
+
+    function App() {
+      // --- Estados de la App ---
+      const [step, setStep] = useState(1); // 1: Formulario, 2: Carga, 3: Dashboard
+      const [talento, setTalento] = useState('reposteria');
+      const [talentoPersonalizado, setTalentoPersonalizado] = useState('');
+      const [asistentes, setAsistentes] = useState(15);
+      const [precio, setPrecio] = useState(10);
+      const [moneda, setMoneda] = useState('$');
+      const [nombreTallerManual, setNombreTallerManual] = useState('');
+      
+      // Checklist de Producción con Persistencia Local
+      const [checklist, setChecklist] = useState(() => {
+        const saved = localStorage.getItem('taller_creator_checklist');
+        return saved ? JSON.parse(saved) : [
+          { id: 1, texto: "Trípode y Teléfono: Colocar el celular a la altura de los ojos, en formato horizontal (16:9).", checked: false },
+          { id: 2, texto: "Prueba de Audio: Usar un micrófono de solapa económico conectado al teléfono.", checked: false },
+          { id: 3, texto: "Iluminación: Grabar de frente a una ventana o usar una lámpara LED dirigida al instructor.", checked: false },
+          { id: 4, texto: "El 'Momento Oro': Grabar primeros planos de tus manos cuando hagas el paso más difícil.", checked: false },
+          { id: 5, texto: "Cargar batería y liberar espacio de almacenamiento en el celular antes de empezar.", checked: false },
+          { id: 6, texto: "Asignar un moderador presencial para que recoja preguntas de los asistentes locales.", checked: false }
+        ];
+      });
+
+      // Estado para IA / Generación Avanzada
+      const [aiLoading, setAiLoading] = useState(false);
+      const [aiError, setAiError] = useState('');
+      const [customPlanAI, setCustomPlanAI] = useState(null);
+      const [aiConfigured, setAiConfigured] = useState(false);
+
+      // Historial de talleres guardados localmente
+      const [historialTalleres, setHistorialTalleres] = useState(() => {
+        const saved = localStorage.getItem('taller_creator_historial');
+        return saved ? JSON.parse(saved) : [];
+      });
+
+      // Guardar Checklist automáticamente en localStorage
+      useEffect(() => {
+        localStorage.setItem('taller_creator_checklist', JSON.stringify(checklist));
+      }, [checklist]);
+
+      // Guardar Historial en localStorage
+      useEffect(() => {
+        localStorage.setItem('taller_creator_historial', JSON.stringify(historialTalleres));
+      }, [historialTalleres]);
+
+      // --- Cálculos Financieros ---
+      const financiero = useMemo(() => {
+        const presencialTotal = asistentes * precio;
+        const precioDigital = Math.round(precio * 0.7);
+        const metaVentasDigital = asistentes * 3;
+        const digitalTotal = metaVentasDigital * precioDigital;
+        const granTotal = presencialTotal + digitalTotal;
+
+        return {
+          presencialTotal,
+          precioDigital,
+          metaVentasDigital,
+          digitalTotal,
+          granTotal
+        };
+      }, [asistentes, precio]);
+
+      // Nombre del talento visible
+      const obtenerNombreTalento = () => {
+        if (talento === 'libre') {
+          return talentoPersonalizado.trim() || 'Habilidad Personalizada';
+        }
+        return PLANTILLAS_TALLERES[talento]?.nombre || 'Habilidad';
+      };
+
+      // --- Simular Carga Animada del Paso 2 ---
+      const iniciarProcesamiento = (e) => {
+        e.preventDefault();
+        setStep(2);
+        
+        // Simulación de armado de datos
+        setTimeout(() => {
+          setStep(3);
+          // Guardar taller actual en historial
+          const nuevoTaller = {
+            id: Date.now(),
+            talento: talento,
+            nombre: obtenerNombreTalento(),
+            asistentes,
+            precio,
+            moneda,
+            fecha: new Date().toLocaleDateString()
+          };
+          setHistorialTalleres(prev => [nuevoTaller, ...prev.slice(0, 4)]);
+        }, 2200);
+      };
+
+      // --- Integración API de Gemini para Generar Contenido Avanzado ---
+      const generarConIA = async () => {
+        setAiLoading(true);
+        setAiError('');
+        const apiKey = ""; // Entorno autoinyectado con llave en producción o vacío por defecto
+        
+        const nombreTalento = obtenerNombreTalento();
+        
+        const systemPrompt = `Eres un consultor experto en monetización de talentos, educación de adultos y creación de infoproductos "low cost" para iglesias y comunidades locales. Tu objetivo es estructurar un taller formativo ultra-práctico de 4 sesiones basadas en el oficio del usuario, optimizado para grabarse de forma casera y venderse luego como curso digital.`;
+        
+        const userQuery = `Diseña un plan de estudio y grabación altamente personalizado y detallado para un taller de 4 sesiones sobre: "${nombreTalento}". El taller se impartirá ante ${asistentes} personas y se grabará en video para transformarse en curso digital comercializable.
+        Responde exclusivamente en formato JSON con la siguiente estructura exacta de llaves para poder mapearlo directamente en el código de la interfaz:
+        {
+          "nombreTaller": "Título atractivo y comercial del Taller de ${nombreTalento}",
+          "sesion1": { "titulo": "...", "contenido": "...", "consejoGrabacion": "..." },
+          "sesion2": { "titulo": "...", "contenido": "...", "consejoGrabacion": "..." },
+          "sesion3": { "titulo": "...", "contenido": "...", "consejoGrabacion": "..." },
+          "sesion4": { "titulo": "...", "contenido": "...", "consejoGrabacion": "..." }
+        }`;
+
+        // Implementación de reintentos con exponencial backoff como se especifica en reglas
+        const fetchWithRetry = async (url, options, retries = 5, delay = 1000) => {
+          try {
+            const response = await fetch(url, options);
+            if (!response.ok) {
+              if (retries > 0) {
+                await new Promise(res => setTimeout(res, delay));
+                return fetchWithRetry(url, options, retries - 1, delay * 2);
+              }
+              throw new Error(`Error en API: ${response.statusText}`);
+            }
+            return response;
+          } catch (err) {
+            if (retries > 0) {
+              await new Promise(res => setTimeout(res, delay));
+              return fetchWithRetry(url, options, retries - 1, delay * 2);
+            }
+            throw err;
+          }
+        };
+
+        try {
+          const response = await fetchWithRetry(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                  responseMimeType: "application/json"
+                }
+              })
+            }
+          );
+
+          const result = await response.json();
+          const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+          
+          if (jsonText) {
+            const dataParsed = JSON.parse(jsonText);
+            setCustomPlanAI(dataParsed);
+            setAiConfigured(true);
+          } else {
+            throw new Error("No se recibió respuesta estructurada.");
+          }
+        } catch (error) {
+          console.error(error);
+          setAiError("No logramos conectar con el motor de IA en este momento. Hemos cargado el plan inteligente local integrado que está 100% optimizado para ti.");
+        } finally {
+          setAiLoading(false);
+        }
+      };
+
+      // Manejo de clicks en checklist de producción
+      const toggleChecklistItem = (id) => {
+        setChecklist(prev => prev.map(item => 
+          item.id === id ? { ...item, checked: !item.checked } : item
+        ));
+      };
+
+      // Cargar un taller previo del historial
+      const cargarTallerPrevio = (tall) => {
+        setTalento(tall.talento);
+        if (tall.talento === 'libre') {
+          setTalentoPersonalizado(tall.nombre);
+        }
+        setAsistentes(tall.asistentes);
+        setPrecio(tall.precio);
+        setMoneda(tall.moneda);
+        setCustomPlanAI(null);
+        setAiConfigured(false);
+        setStep(3);
+      };
+
+      // Datos para el gráfico de barras comparativo (Presencial vs Digital)
+      const dataGrafico = [
+        { name: 'Presencial (Hoy)', ingreso: financiero.presencialTotal, fill: '#6366f1' },
+        { name: 'Digital (60 días)', ingreso: financiero.digitalTotal, fill: '#10b981' },
+        { name: 'Ingreso Combinado', ingreso: financiero.granTotal, fill: '#312e81' }
+      ];
+
+      return (
+        <div className="max-w-5xl mx-auto px-4 py-8">
+          
+          {/* Cabecera de la Aplicación */}
+          <header className="text-center mb-8">
+            <div className="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-100 rounded-full px-4 py-1.5 text-indigo-700 text-sm font-semibold mb-3">
+              <Sparkles className="w-4 h-4 text-indigo-500 animate-pulse" />
+              Complemento de tu Ebook: Activos Digitales de Reino
+            </div>
+            <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
+              Taller-Creator
+            </h1>
+            <p className="text-slate-600 mt-2 max-w-xl mx-auto text-sm md:text-base">
+              Transforma las habilidades de tu comunidad local en talleres presenciales autofinanciados y cursos digitales globales.
+            </p>
+          </header>
+
+          {/* PASO 1: Formulario Inicial de Datos */}
+          {step === 1 && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              
+              {/* Formulario Principal */}
+              <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="p-3 bg-indigo-50 rounded-xl text-indigo-600">
+                    <Layers className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold text-slate-800">Diseña tu próximo taller</h2>
+                    <p className="text-xs text-slate-500">Completa estos 3 pasos para calcular tu potencial y crear tu programa</p>
+                  </div>
+                </div>
+
+                <form onSubmit={iniciarProcesamiento} className="space-y-6">
+                  
+                  {/* Pregunta 1: Talento / Oficio */}
+                  <div className="space-y-3">
+                    <label className="block text-sm font-semibold text-slate-700 flex items-center gap-2">
+                      <Award className="w-4 h-4 text-indigo-500" />
+                      1. ¿Cuál es el talento o habilidad que se enseñará?
+                    </label>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      {[
+                        { id: 'reposteria', label: 'Pastelería', icon: '🧁' },
+                        { id: 'costura', label: 'Costura/Corte', icon: '🧵' },
+                        { id: 'carpinteria', label: 'Carpintería', icon: '🪚' },
+                        { id: 'finanzas', label: 'Finanzas Fam.', icon: '📈' },
+                        { id: 'computacion', label: 'Computación', icon: '💻' },
+                        { id: 'libre', label: 'Otro Talento', icon: '✨' },
+                      ].map((opcion) => (
+                        <button
+                          key={opcion.id}
+                          type="button"
+                          onClick={() => setTalento(opcion.id)}
+                          className={`p-4 rounded-xl border text-left flex flex-col justify-between transition-all duration-200 ${
+                            talento === opcion.id 
+                              ? 'border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-100' 
+                              : 'border-slate-200 hover:border-slate-300 bg-white'
+                          }`}
+                        >
+                          <span className="text-2xl mb-2">{opcion.icon}</span>
+                          <span className="font-medium text-sm text-slate-800">{opcion.label}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Input extra si selecciona 'libre' */}
+                    {talento === 'libre' && (
+                      <div className="mt-3 animate-fade-in">
+                        <input
+                          type="text"
+                          required
+                          placeholder="Ej. Encuadernación, Reparación de Celulares, Huertas Orgánicas..."
+                          value={talentoPersonalizado}
+                          onChange={(e) => setTalentoPersonalizado(e.target.value)}
+                          className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Pregunta 2: Número de Asistentes */}
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <label className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                        <Users className="w-4 h-4 text-indigo-500" />
+                        2. ¿Cuántos asistentes estimas en el taller presencial?
+                      </label>
+                      <span className="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-lg text-sm font-bold">
+                        {asistentes} personas
+                      </span>
+                    </div>
+                    
+                    <input
+                      type="range"
+                      min="5"
+                      max="100"
+                      step="5"
+                      value={asistentes}
+                      onChange={(e) => setAsistentes(parseInt(e.target.value))}
+                      className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600"
+                    />
+                    <div className="flex justify-between text-xs text-slate-400">
+                      <span>Mínimo sugerido: 5</span>
+                      <span>Meta alta: 100</span>
+                    </div>
+                  </div>
+
+                  {/* Pregunta 3: Costo de la Entrada y Moneda */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <label className="block text-sm font-semibold text-slate-700">
+                        Divisa de Referencia
+                      </label>
+                      <select
+                        value={moneda}
+                        onChange={(e) => setMoneda(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm bg-white"
+                      >
+                        <option value="$">Dólares USD ($)</option>
+                        <option value="€">Euros (€)</option>
+                        <option value="MXN$">Pesos Mexicanos (MXN)</option>
+                        <option value="COP$">Pesos Colombianos (COP)</option>
+                        <option value="CLP$">Pesos Chilenos (CLP)</option>
+                        <option value="ARS$">Pesos Argentinos (ARS)</option>
+                        <option value="Q">Quetzales (Q)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <label className="block text-sm font-semibold text-slate-700 flex items-center gap-2">
+                        <DollarSign className="w-4 h-4 text-indigo-500" />
+                        3. Precio de la entrada al presencial
+                      </label>
+                      <div className="relative rounded-xl shadow-sm">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                          <span className="text-slate-500 sm:text-sm">{moneda}</span>
+                        </div>
+                        <input
+                          type="number"
+                          min="1"
+                          value={precio}
+                          onChange={(e) => setPrecio(Math.max(1, parseInt(e.target.value) || 0))}
+                          className="w-full pl-8 pr-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Botón de Generación */}
+                  <button
+                    type="submit"
+                    className="w-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold py-4 px-6 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 shadow-lg shadow-indigo-200 hover:scale-[1.01] text-base"
+                  >
+                    <Play className="w-5 h-5 fill-current" />
+                    Diseñar Taller e Ingresos Proyectados
+                  </button>
+
+                </form>
+              </div>
+
+              {/* Barra Lateral Informativa / Beneficios */}
+              <div className="space-y-6">
+                
+                {/* Cuadro de Valor del Reino */}
+                <div className="bg-gradient-to-br from-indigo-900 to-slate-900 rounded-2xl text-white p-6 shadow-md">
+                  <h3 className="text-lg font-bold flex items-center gap-2 text-indigo-200">
+                    <Sparkles className="w-5 h-5 text-indigo-400" />
+                    Mentalidad de Reino
+                  </h3>
+                  <p className="text-slate-200 text-xs mt-3 leading-relaxed">
+                    Un taller presencial no es solo un evento de una tarde; es el semillero financiero y práctico para tu próximo curso digital. 
+                  </p>
+                  <ul className="text-xs text-slate-300 space-y-2.5 mt-4">
+                    <li className="flex items-start gap-2">
+                      <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <span><strong>Autofinanciado:</strong> Las entradas presenciales pagan los insumos y la cámara de grabación.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <span><strong>Validación Real:</strong> Enseñar en vivo te revela exactamente cuáles son las dudas y errores del alumno.</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <span><strong>Multiplicador:</strong> El curso grabado bendecirá a cientos de personas fuera de tu localidad de por vida.</span>
+                    </li>
+                  </ul>
+                </div>
+
+                {/* Historial rápido si existe */}
+                {historialTalleres.length > 0 && (
+                  <div className="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm">
+                    <h4 className="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+                      <RefreshCw className="w-4 h-4 text-indigo-500" />
+                      Tus Talleres Recientes
+                    </h4>
+                    <div className="space-y-2">
+                      {historialTalleres.map((tall) => (
+                        <button
+                          key={tall.id}
+                          onClick={() => cargarTallerPrevio(tall)}
+                          className="w-full text-left p-3 rounded-xl hover:bg-slate-50 border border-slate-100 transition-colors flex justify-between items-center text-xs"
+                        >
+                          <div className="truncate pr-2">
+                            <span className="font-semibold text-slate-800 block truncate">{tall.nombre}</span>
+                            <span className="text-slate-400 block text-[10px]">{tall.fecha} · {tall.asistentes} asis.</span>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+              </div>
+            </div>
+          )}
+
+          {/* PASO 2: Procesando con Animación */}
+          {step === 2 && (
+            <div className="bg-white rounded-2xl border border-slate-100 p-8 max-w-lg mx-auto text-center shadow-md my-12">
+              <div className="relative w-20 h-20 mx-auto mb-6">
+                <div className="absolute inset-0 rounded-full border-4 border-slate-100"></div>
+                <div className="absolute inset-0 rounded-full border-4 border-indigo-600 border-t-transparent animate-spin"></div>
+                <div className="absolute inset-0 flex items-center justify-center text-indigo-600">
+                  <Calculator className="w-8 h-8" />
+                </div>
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">Construyendo tu plan maestro</h3>
+              <p className="text-slate-500 text-sm mb-6">
+                Calculando viabilidad financiera, estructurando las 4 sesiones clave y organizando tu agenda de 72 horas...
+              </p>
+              
+              <div className="space-y-2 text-left bg-slate-50 p-4 rounded-xl text-xs text-slate-600">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></div>
+                  <span>Proyectando ingresos presenciales en {moneda}...</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+                  <span>Diseñando temario adaptado de 4 sesiones...</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
+                  <span>Generando checklist de grabación 'low cost'...</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PASO 3: Dashboard de Resultados (Efecto Wow) */}
+          {step === 3 && (
+            <div className="space-y-8">
+              
+              {/* Alerta de Éxito / Barra de Control */}
+              <div className="bg-white border border-slate-100 rounded-2xl p-4 md:p-6 flex flex-col md:flex-row justify-between items-center gap-4 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-emerald-50 rounded-xl text-emerald-600 shrink-0">
+                    <Check className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-slate-800 text-base md:text-lg">
+                      ¡Plan de Acción Listo!
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Taller: <strong className="text-slate-700">{obtenerNombreTalento()}</strong>
+                    </p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-2 w-full md:w-auto">
+                  <button
+                    onClick={() => {
+                      setStep(1);
+                      setCustomPlanAI(null);
+                      setAiConfigured(false);
+                    }}
+                    className="flex-1 md:flex-none px-4 py-2 text-sm font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50 rounded-xl transition-all flex items-center justify-center gap-2"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    Editar Datos
+                  </button>
+                  <button
+                    onClick={() => window.print()}
+                    className="flex-1 md:flex-none px-4 py-2 text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-all flex items-center justify-center gap-2"
+                  >
+                    <Printer className="w-4 h-4" />
+                    Imprimir Plan
+                  </button>
+                </div>
+              </div>
+
+              {/* SECCIÓN 1: Proyección Financiera con Gráfico Interactiva */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                {/* Métricas Financieras */}
+                <div className="lg:col-span-1 space-y-4 flex flex-col justify-between">
+                  <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex-1">
+                    <h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4 flex items-center gap-1.5">
+                      <DollarSign className="w-4 h-4 text-emerald-500" />
+                      Proyecciones de Ingreso
+                    </h4>
+                    
+                    <div className="space-y-6">
+                      {/* Fase 1 */}
+                      <div>
+                        <div className="flex justify-between items-center text-xs mb-1">
+                          <span className="text-slate-500">Fase 1: Taller Presencial (Hoy)</span>
+                          <span className="font-bold text-indigo-600">Presencial</span>
+                        </div>
+                        <div className="text-2xl font-extrabold text-slate-800">
+                          {moneda}{financiero.presencialTotal.toLocaleString()}
+                        </div>
+                        <p className="text-[10px] text-slate-400 mt-1">
+                          Calculado sobre {asistentes} asistentes a {moneda}{precio} cada uno.
+                        </p>
+                      </div>
+
+                      {/* Fase 2 */}
+                      <div className="pt-4 border-t border-slate-100">
+                        <div className="flex justify-between items-center text-xs mb-1">
+                          <span className="text-slate-500">Fase 2: Curso Digital (Próx. 60 días)</span>
+                          <span className="font-bold text-emerald-600">Digital</span>
+                        </div>
+                        <div className="text-2xl font-extrabold text-slate-800">
+                          {moneda}{financiero.digitalTotal.toLocaleString()}
+                        </div>
+                        <p className="text-[10px] text-slate-400 mt-1">
+                          Basado en {financiero.metaVentasDigital} ventas (3x el presencial) a {moneda}{financiero.precioDigital} cada una.
+                        </p>
+                      </div>
+
+                      {/* Total */}
+                      <div className="pt-4 border-t border-slate-100 bg-indigo-50/50 p-3 rounded-xl">
+                        <div className="text-xs text-indigo-700 font-semibold mb-1">
+                          Retorno Combinado Estimado
+                        </div>
+                        <div className="text-3xl font-black text-indigo-900">
+                          {moneda}{financiero.granTotal.toLocaleString()}
+                        </div>
+                        <p className="text-[10px] text-indigo-600 mt-1">
+                          ¡El presencial financia el 100% de la producción del activo digital!
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Gráfico de Barras con Recharts */}
+                <div className="lg:col-span-2 bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2">
+                      Visualización de Escalabilidad de Ingresos
+                    </h4>
+                    <p className="text-xs text-slate-500 mb-4">
+                      Comparativa entre esfuerzo presencial de única vez y el poder de un activo digital recurrente en internet.
+                    </p>
+                  </div>
+
+                  <div className="h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={dataGrafico} margin={{ top: 20, right: 10, left: 0, bottom: 5 }}>
+                        <XAxis dataKey="name" stroke="#94a3b8" fontSize={11} tickLine={false} />
+                        <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
+                        <Tooltip 
+                          formatter={(value) => [`${moneda}${value.toLocaleString()}`, 'Ingreso Estimado']} 
+                          contentStyle={{ background: '#1e293b', color: '#fff', borderRadius: '8px', fontSize: '12px' }}
+                        />
+                        <Bar dataKey="ingreso" radius={[6, 6, 0, 0]}>
+                          {dataGrafico.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.fill} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                  
+                  <div className="text-[10px] text-slate-400 mt-2 text-center">
+                    Los ingresos del activo digital asumen un alcance mínimo multiplicador al compartir el video con comunidades aliadas.
+                  </div>
+                </div>
+
+              </div>
+
+              {/* SECCIÓN 2: Temario de las 4 Sesiones & Botón IA de Gemini */}
+              <div className="bg-white border border-slate-100 rounded-2xl p-6 md:p-8 shadow-sm">
+                
+                {/* Cabecera de la sección */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-6 border-b border-slate-100">
+                  <div>
+                    <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+                      <BookOpen className="text-indigo-600 w-6 h-6" />
+                      Estructura del Taller (Temario de 4 Sesiones)
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Diseñado para enseñarse en vivo presencialmente y grabarse de manera simultánea en videos independientes.
+                    </p>
+                  </div>
+                  
+                  {/* Botón Mágico de Inteligencia Artificial */}
+                  <div>
+                    <button
+                      onClick={generarConIA}
+                      disabled={aiLoading}
+                      className={`px-5 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all ${
+                        aiConfigured 
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
+                          : 'bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white'
+                      }`}
+                    >
+                      {aiLoading ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                          Personalizando con IA...
+                        </>
+                      ) : aiConfigured ? (
+                        <>
+                          <Sparkles className="w-4 h-4 text-emerald-500" />
+                          ¡Temario IA Optimizado!
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-4 h-4 animate-pulse" />
+                          Optimizar Temario con IA (Gratis)
+                        </>
+                      )}
+                    </button>
+                    {aiError && (
+                      <p className="text-[10px] text-rose-500 mt-1 max-w-xs">{aiError}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Listado de Sesiones (Muestra IA o Plantilla Local) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  
+                  {/* Bloque Sesión 1 */}
+                  <div className="bg-slate-50 rounded-xl p-5 border border-slate-100 hover:shadow-md transition-shadow duration-200 flex flex-col justify-between">
+                    <div>
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="px-2.5 py-1 bg-indigo-100 text-indigo-800 font-bold text-[10px] rounded-full uppercase tracking-wider">
+                          Sesión 1: Fundamentos
+                        </span>
+                        <Video className="w-4 h-4 text-slate-400" />
+                      </div>
+                      <h4 className="font-bold text-slate-800 text-sm mb-2">
+                        {aiConfigured && customPlanAI?.sesion1
+                          ? customPlanAI.sesion1.titulo 
+                          : PLANTILLAS_TALLERES[talento]?.sesiones[0].titulo}
+                      </h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {aiConfigured && customPlanAI?.sesion1
+                          ? customPlanAI.sesion1.contenido 
+                          : PLANTILLAS_TALLERES[talento]?.sesiones[0].contenido}
+                      </p>
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-slate-200/60 bg-amber-50/50 p-3 rounded-lg">
+                      <span className="text-[10px] font-bold text-amber-800 block mb-1">💡 CLAVE DE GRABACIÓN:</span>
+                      <p className="text-[11px] text-amber-700 italic">
+                        {aiConfigured && customPlanAI?.sesion1
+                          ? customPlanAI.sesion1.consejoGrabacion 
+                          : PLANTILLAS_TALLERES[talento]?.sesiones[0].consejoGrabacion}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Bloque Sesión 2 */}
+                  <div className="bg-slate-50 rounded-xl p-5 border border-slate-100 hover:shadow-md transition-shadow duration-200 flex flex-col justify-between">
+                    <div>
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="px-2.5 py-1 bg-indigo-100 text-indigo-800 font-bold text-[10px] rounded-full uppercase tracking-wider">
+                          Sesión 2: El Método
+                        </span>
+                        <Video className="w-4 h-4 text-slate-400" />
+                      </div>
+                      <h4 className="font-bold text-slate-800 text-sm mb-2">
+                        {aiConfigured && customPlanAI?.sesion2
+                          ? customPlanAI.sesion2.titulo 
+                          : PLANTILLAS_TALLERES[talento]?.sesiones[1].titulo}
+                      </h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {aiConfigured && customPlanAI?.sesion2
+                          ? customPlanAI.sesion2.contenido 
+                          : PLANTILLAS_TALLERES[talento]?.sesiones[1].contenido}
+                      </p>
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-slate-200/60 bg-amber-50/50 p-3 rounded-lg">
+                      <span className="text-[10px] font-bold text-amber-800 block mb-1">💡 CLAVE DE GRABACIÓN:</span>
+                      <p className="text-[11px] text-amber-700 italic">
+                        {aiConfigured && customPlanAI?.sesion2
+                          ? customPlanAI.sesion2.consejoGrabacion 
+                          : PLANTILLAS_TALLERES[talento]?.sesiones[1].consejoGrabacion}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Bloque Sesión 3 */}
+                  <div className="bg-slate-50 rounded-xl p-5 border border-slate-100 hover:shadow-md transition-shadow duration-200 flex flex-col justify-between">
+                    <div>
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="px-2.5 py-1 bg-indigo-100 text-indigo-800 font-bold text-[10px] rounded-full uppercase tracking-wider">
+                          Sesión 3: Errores & Solución
+                        </span>
+                        <Video className="w-4 h-4 text-slate-400" />
+                      </div>
+                      <h4 className="font-bold text-slate-800 text-sm mb-2">
+                        {aiConfigured && customPlanAI?.sesion3
+                          ? customPlanAI.sesion3.titulo 
+                          : PLANTILLAS_TALLERES[talento]?.sesiones[2].titulo}
+                      </h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {aiConfigured && customPlanAI?.sesion3
+                          ? customPlanAI.sesion3.contenido 
+                          : PLANTILLAS_TALLERES[talento]?.sesiones[2].contenido}
+                      </p>
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-slate-200/60 bg-amber-50/50 p-3 rounded-lg">
+                      <span className="text-[10px] font-bold text-amber-800 block mb-1">💡 CLAVE DE GRABACIÓN:</span>
+                      <p className="text-[11px] text-amber-700 italic">
+                        {aiConfigured && customPlanAI?.sesion3
+                          ? customPlanAI.sesion3.consejoGrabacion 
+                          : PLANTILLAS_TALLERES[talento]?.sesiones[2].consejoGrabacion}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Bloque Sesión 4 */}
+                  <div className="bg-slate-50 rounded-xl p-5 border border-slate-100 hover:shadow-md transition-shadow duration-200 flex flex-col justify-between">
+                    <div>
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="px-2.5 py-1 bg-indigo-100 text-indigo-800 font-bold text-[10px] rounded-full uppercase tracking-wider">
+                          Sesión 4: Monetización
+                        </span>
+                        <Video className="w-4 h-4 text-slate-400" />
+                      </div>
+                      <h4 className="font-bold text-slate-800 text-sm mb-2">
+                        {aiConfigured && customPlanAI?.sesion4
+                          ? customPlanAI.sesion4.titulo 
+                          : PLANTILLAS_TALLERES[talento]?.sesiones[3].titulo}
+                      </h4>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        {aiConfigured && customPlanAI?.sesion4
+                          ? customPlanAI.sesion4.contenido 
+                          : PLANTILLAS_TALLERES[talento]?.sesiones[3].contenido}
+                      </p>
+                    </div>
+                    <div className="mt-4 pt-3 border-t border-slate-200/60 bg-amber-50/50 p-3 rounded-lg">
+                      <span className="text-[10px] font-bold text-amber-800 block mb-1">💡 CLAVE DE GRABACIÓN:</span>
+                      <p className="text-[11px] text-amber-700 italic">
+                        {aiConfigured && customPlanAI?.sesion4
+                          ? customPlanAI.sesion4.consejoGrabacion 
+                          : PLANTILLAS_TALLERES[talento]?.sesiones[3].consejoGrabacion}
+                      </p>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              {/* SECCIÓN 3: Checklist de Grabación Low Cost (Interactivo & Memoria Local) */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                
+                {/* Checklist Gamificado */}
+                <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm">
+                  <div className="flex justify-between items-center mb-4">
+                    <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                      <CheckSquare className="text-emerald-500 w-5 h-5" />
+                      Checklist de Grabación "Low-Cost"
+                    </h3>
+                    <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+                      Progreso: {checklist.filter(i => i.checked).length}/{checklist.length}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mb-4 leading-relaxed">
+                    Para transformar tu taller en un producto digital premium sin necesidad de contar con presupuesto de cine ni cámaras caras:
+                  </p>
+
+                  <div className="space-y-3">
+                    {checklist.map((item) => (
+                      <div 
+                        key={item.id}
+                        onClick={() => toggleChecklistItem(item.id)}
+                        className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                          item.checked 
+                            ? 'bg-slate-50/80 border-slate-200 text-slate-400 line-through' 
+                            : 'bg-white border-slate-100 hover:border-slate-200 text-slate-700'
+                        }`}
+                      >
+                        <div className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                          item.checked ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300'
+                        }`}>
+                          {item.checked && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+                        </div>
+                        <span className="text-xs font-medium leading-relaxed">{item.texto}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Plan de Acción de Próximas 72 Horas */}
+                <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
+                      <Calendar className="text-indigo-600 w-5 h-5" />
+                      Plan de Lanzamiento Express (72 Horas)
+                    </h3>
+                    <p className="text-xs text-slate-500 mb-6">
+                      Cronograma paso a paso para asegurar que ejecutes la idea de inmediato eliminando la parálisis por análisis.
+                    </p>
+                  </div>
+
+                  <div className="relative pl-6 border-l-2 border-indigo-100 space-y-6">
+                    {/* Hito 1 */}
+                    <div className="relative">
+                      <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-indigo-600 border-4 border-white"></div>
+                      <h4 className="text-xs font-bold text-indigo-600 uppercase">Hoy (Día 1): Planificar</h4>
+                      <p className="text-xs text-slate-700 font-medium mt-1">Define la fecha y hora para el taller presencial</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">Sugerencia: Sábado por la tarde de 15:00 a 18:00 hrs.</p>
+                    </div>
+
+                    {/* Hito 2 */}
+                    <div className="relative">
+                      <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-indigo-600 border-4 border-white"></div>
+                      <h4 className="text-xs font-bold text-indigo-600 uppercase">Mañana (Día 2): Convocar</h4>
+                      <p className="text-xs text-slate-700 font-medium mt-1">Consigue los materiales básicos y abre inscripciones</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">Crea un enlace de WhatsApp sencillo para recibir confirmaciones locales.</p>
+                    </div>
+
+                    {/* Hito 3 */}
+                    <div className="relative">
+                      <div className="absolute -left-[31px] top-1 w-4 h-4 rounded-full bg-indigo-600 border-4 border-white"></div>
+                      <h4 className="text-xs font-bold text-indigo-600 uppercase">Día del Taller (Día 3): Grabar</h4>
+                      <p className="text-xs text-slate-700 font-medium mt-1">Imparte el taller y pon a un voluntario a presionar "Grabar"</p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">Un teléfono en trípode capturará cada sesión de manera limpia.</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-6 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs text-slate-400">
+                    <Info className="w-4 h-4 text-slate-400 shrink-0" />
+                    No esperes perfección técnica en tu primera grabación. ¡El contenido práctico vale más!
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+          )}
+
+          {/* Footer Informativo */}
+          <footer className="mt-12 text-center text-slate-400 text-xs py-4 border-t border-slate-200/50">
+            Taller-Creator © 2026 · Diseñado para multiplicar tus talentos en formatos de alto valor digital.
+          </footer>
+
+        </div>
+      );
+    }
+
+    // Renderizando utilizando createRoot de React 18 compatible con Babel Standalone y esm.sh
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
